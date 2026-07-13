@@ -16,4 +16,6 @@ namespace EventSphere.AuthService.Application.Commands.Register;
 public record RegisterCommand(
     string Email,
     string Password,
-    string Role = "Customer") : IRequest<AuthResponse>;
+    string Role,
+    string FirstName,
+    string LastName) : IRequest<AuthResponse>;

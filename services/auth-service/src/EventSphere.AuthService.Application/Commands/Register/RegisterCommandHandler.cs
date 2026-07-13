@@ -4,6 +4,7 @@ using EventSphere.AuthService.Domain;
 using EventSphere.AuthService.Domain.Entities;
 using EventSphere.AuthService.Domain.Exceptions;
 using EventSphere.AuthService.Domain.Interfaces;
+using RefreshTokenEntity = EventSphere.AuthService.Domain.Entities.RefreshToken;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
@@ -81,7 +82,7 @@ public sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, Au
         var rawRefreshToken = _tokenService.GenerateRefreshTokenValue();
         var refreshTokenHash = _tokenService.HashToken(rawRefreshToken);
 
-        var refreshToken = RefreshToken.Create(
+        var refreshToken = RefreshTokenEntity.Create(
             userId: user.Id,
             tokenHash: refreshTokenHash,
             ipAddress: null,  // Will be populated by API layer in Phase 2

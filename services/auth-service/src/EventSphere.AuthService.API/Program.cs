@@ -51,8 +51,11 @@ try
     // -------------------------------------------------------------------------
     if (!builder.Environment.IsDevelopment())
     {
-        var keyVaultUri = builder.Configuration["KeyVault:Uri"]
-            ?? throw new InvalidOperationException("KeyVault:Uri not configured");
+        var keyVaultUri = builder.Configuration["KeyVault:Uri"];
+        if (string.IsNullOrWhiteSpace(keyVaultUri))
+        {
+            throw new InvalidOperationException("KeyVault:Uri is not configured or is empty.");
+        }
 
         builder.Configuration.AddAzureKeyVault(
             new Uri(keyVaultUri),
@@ -150,6 +153,38 @@ try
 
     // Infrastructure registration (DI wiring)
     builder.Services.AddInfrastructure(builder.Configuration);
+
+    // Authentication setup
+    builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
+        {
+            var jwtSection = builder.Configuration.GetSection("Jwt");
+            var issuer = jwtSection["Issuer"];
+            var audience = jwtSection["Audience"];
+            var publicKeyPem = jwtSection["PublicKeyPem"];
+            var publicKeyPath = jwtSection["PublicKeyPath"] ?? "keys/public.pem";
+
+            var rsa = System.Security.Cryptography.RSA.Create();
+            if (!string.IsNullOrWhiteSpace(publicKeyPem))
+            {
+                rsa.ImportFromPem(publicKeyPem);
+            }
+            else
+            {
+                rsa.ImportFromPem(File.ReadAllText(publicKeyPath));
+            }
+
+            options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = issuer,
+                ValidateAudience = true,
+                ValidAudience = audience,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new Microsoft.IdentityModel.Tokens.RsaSecurityKey(rsa)
+            };
+        });
 
     // Health checks
     builder.Services.AddHealthChecks()

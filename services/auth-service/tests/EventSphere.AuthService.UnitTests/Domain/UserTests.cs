@@ -1,6 +1,7 @@
 using EventSphere.AuthService.Domain.Entities;
 using EventSphere.AuthService.Domain.Exceptions;
 using FluentAssertions;
+using Xunit;
 
 namespace EventSphere.AuthService.UnitTests.Domain;
 
@@ -78,7 +79,7 @@ public sealed class UserTests
         var user = User.Create("test@test.com", "hash", "Customer");
 
         user.DomainEvents.Should().ContainSingle()
-            .Which.Should().BeOfType<Domain.DomainEvents.UserRegisteredEvent>();
+            .Which.Should().BeOfType<EventSphere.AuthService.Domain.DomainEvents.UserRegisteredEvent>();
     }
 
     // ---------------------------------------------------------------------------

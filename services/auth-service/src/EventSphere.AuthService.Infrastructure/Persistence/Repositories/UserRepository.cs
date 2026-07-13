@@ -48,7 +48,10 @@ public sealed class UserRepository : IUserRepository
 
     public Task UpdateAsync(User user, CancellationToken cancellationToken = default)
     {
-        _dbContext.Users.Update(user);
+        // EF Core tracks the user entity since it was loaded without AsNoTracking.
+        // Calling _dbContext.Users.Update(user) marks all properties and navigation
+        // properties as Modified, including newly added RefreshTokens, which causes
+        // a DbUpdateConcurrencyException when SaveChanges tries to update a new token.
         return Task.CompletedTask;
     }
 }

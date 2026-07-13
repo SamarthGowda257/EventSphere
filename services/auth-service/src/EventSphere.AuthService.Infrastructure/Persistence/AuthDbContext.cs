@@ -27,7 +27,6 @@ public sealed class AuthDbContext : DbContext, IUnitOfWork
         // This is the "Convention over Configuration" approach scaled:
         // One line to load all configurations instead of modelBuilder.Entity<X>() per entity
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AuthDbContext).Assembly);
-
         base.OnModelCreating(modelBuilder);
     }
 }

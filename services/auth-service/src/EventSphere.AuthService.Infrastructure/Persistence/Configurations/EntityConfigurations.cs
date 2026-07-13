@@ -84,6 +84,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.ToTable("RefreshTokens", schema: "auth");
 
         builder.HasKey(rt => rt.Id);
+        builder.Property(rt => rt.Id).ValueGeneratedNever();
 
         builder.Property(rt => rt.TokenHash)
             .IsRequired()
