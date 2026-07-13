@@ -1,4 +1,3 @@
-using EventSphere.AuthService.API.Controllers;
 using EventSphere.AuthService.Application.DTOs;
 using EventSphere.AuthService.Infrastructure.Persistence;
 using FluentAssertions;
@@ -23,17 +22,14 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.ConfigureServices(services =>
         {
-            // Remove the existing DbContext configuration (which uses SQL Server)
             services.RemoveAll(typeof(DbContextOptions<AuthDbContext>));
-
-            // Add an in-memory database for testing
             services.AddDbContext<AuthDbContext>(options =>
             {
-                options.UseInMemoryDatabase("AuthServiceIntegrationTestDb");
+                // Use a unique DB name per test run to prevent test contamination
+                options.UseInMemoryDatabase($"AuthServiceTests_{Guid.NewGuid()}");
             });
         });
 
-        // Set the environment to Development to bypass KeyVault in tests
         builder.UseEnvironment("Development");
     }
 }
@@ -41,77 +37,186 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 public class AuthFlowTests : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly HttpClient _client;
-    private readonly CustomWebApplicationFactory _factory;
 
     public AuthFlowTests(CustomWebApplicationFactory factory)
     {
-        _factory = factory;
         _client = factory.CreateClient();
+        // Tell the backend we are a mobile client so refresh tokens
+        // come back in the JSON body (not httpOnly cookie)
+        _client.DefaultRequestHeaders.Add("X-Client-Type", "mobile");
+    }
+
+    // =========================================================================
+    // Helper
+    // =========================================================================
+    private static RegisterRequest MakeRegisterRequest(string? email = null) =>
+        new(
+            Email:     email ?? $"test-{Guid.NewGuid():N}@eventsphere.com",
+            Password:  "SecurePassword123!",
+            Role:      "Customer",
+            FirstName: "John",
+            LastName:  "Doe");
+
+    // =========================================================================
+    // Full happy path: Register → Login → Refresh → Logout → GET /me
+    // =========================================================================
+    [Fact]
+    public async Task FullAuthFlow_ShouldSucceed()
+    {
+        var req = MakeRegisterRequest();
+
+        // 1. REGISTER
+        var regResp = await _client.PostAsJsonAsync("/api/v1/auth/register", req);
+        regResp.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var regResult = await regResp.Content.ReadFromJsonAsync<AuthResponse>();
+        regResult.Should().NotBeNull();
+        regResult!.AccessToken.Should().NotBeNullOrEmpty();
+        regResult.RefreshToken.Should().NotBeNullOrEmpty("mobile client expects token in body");
+        regResult.User.Email.Should().Be(req.Email.ToLowerInvariant());
+        regResult.User.FirstName.Should().Be("John");
+        regResult.User.LastName.Should().Be("Doe");
+
+        // 2. LOGIN
+        var loginResp = await _client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(req.Email, req.Password));
+        loginResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var loginResult = await loginResp.Content.ReadFromJsonAsync<AuthResponse>();
+        loginResult.Should().NotBeNull();
+        var refreshToken = loginResult!.RefreshToken;
+        refreshToken.Should().NotBeNullOrEmpty();
+
+        // 3. REFRESH (token rotation)
+        var refreshResp = await _client.PostAsJsonAsync("/api/v1/auth/refresh",
+            new RefreshTokenRequest(refreshToken));
+        refreshResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var refreshResult = await refreshResp.Content.ReadFromJsonAsync<AuthResponse>();
+        refreshResult.Should().NotBeNull();
+        refreshResult!.AccessToken.Should().NotBeNullOrEmpty();
+        refreshResult.RefreshToken.Should().NotBeNullOrEmpty();
+        // Token rotation — new refresh token must differ from the one used
+        refreshResult.RefreshToken.Should().NotBe(refreshToken);
+
+        var newAccessToken = refreshResult.AccessToken;
+
+        // 4. GET /me (authenticated)
+        var meRequest = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me");
+        meRequest.Headers.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", newAccessToken);
+        var meResp = await _client.SendAsync(meRequest);
+        meResp.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var me = await meResp.Content.ReadFromJsonAsync<UserClaimsDto>();
+        me.Should().NotBeNull();
+        me!.Email.Should().Be(req.Email.ToLowerInvariant());
+        me.Role.Should().Be("Customer");
+
+        // 5. LOGOUT
+        var logoutResp = await _client.PostAsJsonAsync("/api/v1/auth/logout",
+            new LogoutRequest(refreshResult.RefreshToken));
+        logoutResp.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 6. Verify refresh token is now invalid
+        var afterLogoutResp = await _client.PostAsJsonAsync("/api/v1/auth/refresh",
+            new RefreshTokenRequest(refreshResult.RefreshToken));
+        afterLogoutResp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // =========================================================================
+    // Negative cases
+    // =========================================================================
+
+    [Fact]
+    public async Task Register_WithDuplicateEmail_ShouldReturn422()
+    {
+        var req = MakeRegisterRequest();
+        await _client.PostAsJsonAsync("/api/v1/auth/register", req);
+
+        var dupResp = await _client.PostAsJsonAsync("/api/v1/auth/register", req);
+        dupResp.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
     [Fact]
-    public async Task Registration_Login_Refresh_Flow_ShouldSucceed()
+    public async Task Login_WithWrongPassword_ShouldReturn401()
     {
-        // =====================================================================
-        // 1. REGISTER
-        // =====================================================================
-        var email = $"test{Guid.NewGuid()}@eventsphere.com";
-        var password = "SecurePassword123!";
-        var registerRequest = new RegisterRequest(email, password, "Customer");
+        var req = MakeRegisterRequest();
+        await _client.PostAsJsonAsync("/api/v1/auth/register", req);
 
-        var registerResponse = await _client.PostAsJsonAsync("/api/v1/auth/register", registerRequest);
+        var resp = await _client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(req.Email, "WrongPassword!"));
+        resp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 
-        registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
-        var registerResult = await registerResponse.Content.ReadFromJsonAsync<AuthResponse>();
-        
-        registerResult.Should().NotBeNull();
-        registerResult!.AccessToken.Should().NotBeNullOrEmpty();
-        registerResult.User.Email.Should().Be(email);
+    [Fact]
+    public async Task Login_WithNonExistentEmail_ShouldReturn401()
+    {
+        var resp = await _client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest("ghost@eventsphere.com", "Password123!"));
+        resp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 
-        // Verify httpOnly cookie was set for Refresh Token
-        var setCookieHeader = registerResponse.Headers.GetValues("Set-Cookie").FirstOrDefault();
-        setCookieHeader.Should().Contain("refreshToken=");
-        setCookieHeader.Should().Contain("HttpOnly");
+    [Fact]
+    public async Task Login_After5FailedAttempts_ShouldReturn401WithLockoutMessage()
+    {
+        var req = MakeRegisterRequest();
+        await _client.PostAsJsonAsync("/api/v1/auth/register", req);
 
-        // Extract the raw cookie to send in subsequent requests
-        var refreshTokenCookie = setCookieHeader!.Split(';').First(c => c.StartsWith("refreshToken="));
+        // Trigger lockout
+        for (int i = 0; i < 5; i++)
+        {
+            await _client.PostAsJsonAsync("/api/v1/auth/login",
+                new LoginRequest(req.Email, "WrongPassword!"));
+        }
 
-        // =====================================================================
-        // 2. LOGIN
-        // =====================================================================
-        var loginRequest = new LoginRequest(email, password);
-        var loginResponse = await _client.PostAsJsonAsync("/api/v1/auth/login", loginRequest);
+        // Now try with correct password — should still be locked
+        var lockedResp = await _client.PostAsJsonAsync("/api/v1/auth/login",
+            new LoginRequest(req.Email, req.Password));
 
-        loginResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var loginResult = await loginResponse.Content.ReadFromJsonAsync<AuthResponse>();
-        
-        loginResult.Should().NotBeNull();
-        loginResult!.AccessToken.Should().NotBeNullOrEmpty();
-        
-        // Grab the new refresh token cookie
-        var newSetCookieHeader = loginResponse.Headers.GetValues("Set-Cookie").FirstOrDefault();
-        var newRefreshTokenCookie = newSetCookieHeader!.Split(';').First(c => c.StartsWith("refreshToken="));
+        lockedResp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        var body = await lockedResp.Content.ReadAsStringAsync();
+        body.Should().Contain("locked", because: "the account lockout message should be included");
+    }
 
-        // =====================================================================
-        // 3. REFRESH TOKEN
-        // =====================================================================
-        var refreshRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/refresh");
-        refreshRequest.Headers.Add("Cookie", newRefreshTokenCookie); // Send the cookie
+    [Fact]
+    public async Task RefreshToken_WithInvalidToken_ShouldReturn401()
+    {
+        var resp = await _client.PostAsJsonAsync("/api/v1/auth/refresh",
+            new RefreshTokenRequest("this.is.not.a.real.token"));
+        resp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 
-        var refreshResponse = await _client.SendAsync(refreshRequest);
+    [Fact]
+    public async Task GetMe_WithoutToken_ShouldReturn401()
+    {
+        // No Authorization header
+        var resp = await _client.GetAsync("/api/v1/auth/me");
+        resp.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 
-        refreshResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var refreshResult = await refreshResponse.Content.ReadFromJsonAsync<AuthResponse>();
+    [Fact]
+    public async Task Logout_WithNoToken_ShouldReturn204_Idempotent()
+    {
+        // Logout with no token — should be gracefully idempotent
+        var resp = await _client.PostAsJsonAsync("/api/v1/auth/logout",
+            new LogoutRequest(null));
+        resp.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
 
-        refreshResult.Should().NotBeNull();
-        refreshResult!.AccessToken.Should().NotBeNullOrEmpty();
-        
-        // Refreshing should grant a NEW refresh token cookie
-        var refreshSetCookieHeader = refreshResponse.Headers.GetValues("Set-Cookie").FirstOrDefault();
-        refreshSetCookieHeader.Should().Contain("refreshToken=");
-        
-        // Ensure the token value actually changed (Token Rotation)
-        var rotatedRefreshTokenCookie = refreshSetCookieHeader!.Split(';').First(c => c.StartsWith("refreshToken="));
-        rotatedRefreshTokenCookie.Should().NotBe(newRefreshTokenCookie);
+    [Fact]
+    public async Task Register_WithInvalidEmail_ShouldReturn400()
+    {
+        var req = new RegisterRequest("not-an-email", "Password123!", "Customer");
+        var resp = await _client.PostAsJsonAsync("/api/v1/auth/register", req);
+        resp.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
+    }
+
+    [Fact]
+    public async Task Register_WithWeakPassword_ShouldReturn400()
+    {
+        var req = new RegisterRequest("valid@eventsphere.com", "weak", "Customer");
+        var resp = await _client.PostAsJsonAsync("/api/v1/auth/register", req);
+        resp.StatusCode.Should().BeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.UnprocessableEntity);
     }
 }

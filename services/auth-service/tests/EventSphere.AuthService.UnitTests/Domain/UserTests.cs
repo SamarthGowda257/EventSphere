@@ -25,31 +25,33 @@ public sealed class UserTests
     [Fact]
     public void Create_WithValidData_ShouldCreateUser()
     {
-        // Arrange
-        var email = "test@eventsphere.com";
-        var passwordHash = "hashed_password_value";
-        var role = "Customer";
+        var user = User.Create("test@eventsphere.com", "hashed_password", "Customer", "John", "Doe");
 
-        // Act
-        var user = User.Create(email, passwordHash, role);
-
-        // Assert
         user.Should().NotBeNull();
         user.Id.Should().NotBeEmpty();
-        user.Email.Should().Be(email);
-        user.Role.Should().Be(role);
+        user.Email.Should().Be("test@eventsphere.com");
+        user.Role.Should().Be("Customer");
+        user.FirstName.Should().Be("John");
+        user.LastName.Should().Be("Doe");
         user.IsActive.Should().BeTrue();
         user.IsEmailVerified.Should().BeFalse();
         user.FailedLoginAttempts.Should().Be(0);
     }
 
     [Fact]
+    public void Create_WithoutNames_ShouldDefaultToEmptyStrings()
+    {
+        var user = User.Create("test@eventsphere.com", "hash", "Customer");
+
+        user.FirstName.Should().Be(string.Empty);
+        user.LastName.Should().Be(string.Empty);
+    }
+
+    [Fact]
     public void Create_ShouldNormalizeEmail_ToLowercase()
     {
-        // Arrange & Act
         var user = User.Create("User@EventSphere.COM", "hash", "Customer");
 
-        // Assert
         user.Email.Should().Be("user@eventsphere.com");
     }
 
@@ -59,28 +61,22 @@ public sealed class UserTests
     [InlineData(null!)]
     public void Create_WithEmptyEmail_ShouldThrowDomainException(string? email)
     {
-        // Act & Assert
         var act = () => User.Create(email!, "hash", "Customer");
-        act.Should().Throw<DomainException>()
-           .WithMessage("*Email*");
+        act.Should().Throw<DomainException>().WithMessage("*Email*");
     }
 
     [Fact]
     public void Create_WithInvalidRole_ShouldThrowDomainException()
     {
-        // Arrange & Act & Assert
         var act = () => User.Create("test@test.com", "hash", "SuperAdmin");
-        act.Should().Throw<DomainException>()
-           .WithMessage("*Invalid role*");
+        act.Should().Throw<DomainException>().WithMessage("*Invalid role*");
     }
 
     [Fact]
     public void Create_ShouldRaiseDomainEvent_UserRegistered()
     {
-        // Arrange & Act
         var user = User.Create("test@test.com", "hash", "Customer");
 
-        // Assert — domain events are raised synchronously before persistence
         user.DomainEvents.Should().ContainSingle()
             .Which.Should().BeOfType<Domain.DomainEvents.UserRegisteredEvent>();
     }
@@ -92,35 +88,38 @@ public sealed class UserTests
     [Fact]
     public void RecordFailedLogin_After5Attempts_ShouldLockAccount()
     {
-        // Arrange
         var user = User.Create("test@test.com", "hash", "Customer");
 
-        // Act
-        for (int i = 0; i < 5; i++)
-        {
-            user.RecordFailedLogin();
-        }
+        for (int i = 0; i < 5; i++) user.RecordFailedLogin();
 
-        // Assert — this is the business rule being tested
         user.IsLockedOut().Should().BeTrue();
         user.LockoutExpiresAt.Should().NotBeNull()
             .And.BeCloseTo(DateTime.UtcNow.AddMinutes(15), precision: TimeSpan.FromSeconds(5));
     }
 
     [Fact]
-    public void RecordSuccessfulLogin_ShouldResetFailedAttempts()
+    public void RecordFailedLogin_LessThan5Attempts_ShouldNotLock()
     {
-        // Arrange
+        var user = User.Create("test@test.com", "hash", "Customer");
+
+        for (int i = 0; i < 4; i++) user.RecordFailedLogin();
+
+        user.IsLockedOut().Should().BeFalse();
+        user.FailedLoginAttempts.Should().Be(4);
+    }
+
+    [Fact]
+    public void RecordSuccessfulLogin_ShouldResetFailedAttempts_AndLockout()
+    {
         var user = User.Create("test@test.com", "hash", "Customer");
         user.RecordFailedLogin();
         user.RecordFailedLogin();
 
-        // Act
         user.RecordSuccessfulLogin();
 
-        // Assert
         user.FailedLoginAttempts.Should().Be(0);
         user.IsLockedOut().Should().BeFalse();
+        user.LastLoginAt.Should().NotBeNull();
     }
 
     // ---------------------------------------------------------------------------
@@ -130,26 +129,16 @@ public sealed class UserTests
     [Fact]
     public void AddRefreshToken_BeyondMaxSessions_ShouldRevokeOldestToken()
     {
-        // Arrange
         var user = User.Create("test@test.com", "hash", "Customer");
 
-        // Add 5 tokens (the maximum)
         for (int i = 0; i < 5; i++)
-        {
             user.AddRefreshToken(RefreshToken.Create(user.Id, $"hash{i}", null, null));
-        }
 
-        var tokensBeforeNewSession = user.RefreshTokens
-            .Where(t => !t.IsRevoked).Count();
-
-        // Act — add a 6th token, pushing it over the limit
+        // Act — 6th token pushes over limit
         user.AddRefreshToken(RefreshToken.Create(user.Id, "hash_new", null, null));
 
-        // Assert — oldest session revoked, only 5 active remain
         var activeTokens = user.RefreshTokens.Where(t => t.IsActive()).ToList();
         activeTokens.Should().HaveCount(5);
-
-        // The oldest token should be revoked
         user.RefreshTokens.First().IsRevoked.Should().BeTrue();
     }
 
@@ -158,17 +147,14 @@ public sealed class UserTests
     // ---------------------------------------------------------------------------
 
     [Fact]
-    public void Deactivate_ShouldRevokeAllRefreshTokens()
+    public void Deactivate_ShouldRevokeAllRefreshTokens_AndMarkInactive()
     {
-        // Arrange
         var user = User.Create("test@test.com", "hash", "Customer");
         user.AddRefreshToken(RefreshToken.Create(user.Id, "hash1", null, null));
         user.AddRefreshToken(RefreshToken.Create(user.Id, "hash2", null, null));
 
-        // Act
         user.Deactivate("Policy violation");
 
-        // Assert
         user.IsActive.Should().BeFalse();
         user.RefreshTokens.Should().AllSatisfy(t => t.IsRevoked.Should().BeTrue());
     }

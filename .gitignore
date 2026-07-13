@@ -1,0 +1,101 @@
+# =============================================================================
+# EventSphere — .gitignore
+# =============================================================================
+
+# ---- .NET ------------------------------------------------------------------
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.rsuser
+*.dbmdl
+*.jfm
+TestResults/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww]in32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+publish/
+dist/
+
+# NuGet packages (restored automatically)
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+!**/packages/repositories.config
+
+# Rider / VS Code
+.idea/
+.vscode/settings.json
+*.iml
+
+# User secrets (dotnet user-secrets — never commit)
+secrets.json
+appsettings.Local.json
+
+# ---- RSA KEYS (CRITICAL — NEVER COMMIT PRIVATE KEYS) -----------------------
+keys/private.pem
+keys/*.key
+*.pem
+*.pfx
+*.p12
+
+# ---- Node / Expo ------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# Expo
+.expo/
+dist/
+web-build/
+*.orig.*
+
+# TypeScript
+*.tsbuildinfo
+
+# Env files (local only, secrets go to Key Vault)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ---- Azure / Terraform / Bicep ---------------------------------------------
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!*.tfvars.example
+azuredeploy.parameters.local.json
+
+# ---- macOS -----------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+*.swp
+*~
+
+# ---- Test outputs ----------------------------------------------------------
+coverage/
+*.coverage
+*.coveragexml
+lcov.info
