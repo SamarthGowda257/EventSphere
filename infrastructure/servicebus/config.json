@@ -1,0 +1,131 @@
+{
+  "UserConfig": {
+    "Namespaces": [
+      {
+        "Name": "eventsphere",
+        "Queues": [],
+        "Topics": [
+          {
+            "Name": "booking-events",
+            "Subscriptions": [
+              {
+                "Name": "payment-service",
+                "Rules": [
+                  {
+                    "Name": "BookingCreated",
+                    "Filter": {
+                      "Type": "CorrelationFilter",
+                      "Properties": {
+                        "Subject": "BookingCreated"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "Name": "notification-service",
+                "Rules": [
+                  {
+                    "Name": "BookingCreatedOrConfirmed",
+                    "Filter": {
+                      "Type": "SqlFilter",
+                      "Expression": "Subject IN ('BookingCreated', 'BookingConfirmed', 'BookingCancelled')"
+                    }
+                  }
+                ]
+              },
+              {
+                "Name": "analytics-service",
+                "Rules": [
+                  {
+                    "Name": "AllBookingEvents",
+                    "Filter": {
+                      "Type": "TrueFilter"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Name": "payment-events",
+            "Subscriptions": [
+              {
+                "Name": "booking-service",
+                "Rules": [
+                  {
+                    "Name": "PaymentSucceededOrFailed",
+                    "Filter": {
+                      "Type": "SqlFilter",
+                      "Expression": "Subject IN ('PaymentSucceeded', 'PaymentFailed')"
+                    }
+                  }
+                ]
+              },
+              {
+                "Name": "notification-service",
+                "Rules": [
+                  {
+                    "Name": "PaymentEvents",
+                    "Filter": {
+                      "Type": "TrueFilter"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Name": "event-events",
+            "Subscriptions": [
+              {
+                "Name": "notification-service",
+                "Rules": [
+                  {
+                    "Name": "EventUpdated",
+                    "Filter": {
+                      "Type": "CorrelationFilter",
+                      "Properties": {
+                        "Subject": "EventUpdated"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "Name": "analytics-service",
+                "Rules": [
+                  {
+                    "Name": "AllEventChanges",
+                    "Filter": {
+                      "Type": "TrueFilter"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "Name": "user-events",
+            "Subscriptions": [
+              {
+                "Name": "notification-service",
+                "Rules": [
+                  {
+                    "Name": "UserRegistered",
+                    "Filter": {
+                      "Type": "CorrelationFilter",
+                      "Properties": {
+                        "Subject": "UserRegistered"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

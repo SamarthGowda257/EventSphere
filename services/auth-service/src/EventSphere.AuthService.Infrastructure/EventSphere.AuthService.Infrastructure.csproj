@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Infrastructure layer — implements interfaces defined in Domain/Application.
+      This is where frameworks live. The outer layer of Clean Architecture.
+      Changes here should NEVER require changes to Domain or Application.
+    -->
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>EventSphere.AuthService.Infrastructure</RootNamespace>
+    <AssemblyName>EventSphere.AuthService.Infrastructure</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EventSphere.AuthService.Domain\EventSphere.AuthService.Domain.csproj" />
+    <ProjectReference Include="..\EventSphere.AuthService.Application\EventSphere.AuthService.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- EF Core for Azure SQL -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.8" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.8">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <!-- JWT / RS256 -->
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.1.2" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.1.2" />
+
+    <!-- Password Hashing — BCrypt is the production standard -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+
+    <!-- Azure Service Bus — deferred to Sprint 3 (out of scope Sprint 1) -->
+
+    <!-- Azure Key Vault — for secrets in production -->
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.3.1" />
+    <PackageReference Include="Azure.Identity" Version="1.12.0" />
+
+    <!-- Redis caching — deferred to Sprint 3 (out of scope Sprint 1) -->
+
+    <!-- Structured logging with Serilog -->
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.2" />
+    <PackageReference Include="Serilog.Sinks.ApplicationInsights" Version="4.0.0" />
+    <PackageReference Include="Serilog.Sinks.Seq" Version="8.0.0" />
+
+    <!-- Health checks -->
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="8.0.8" />
+
+    <PackageReference Include="AspNetCore.HealthChecks.SqlServer" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>

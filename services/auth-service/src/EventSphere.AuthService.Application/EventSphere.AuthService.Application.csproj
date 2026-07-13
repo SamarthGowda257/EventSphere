@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Application layer — orchestrates use cases.
+      May reference Domain (upward dependency forbidden).
+      Must NOT reference Infrastructure or API.
+
+      NuGet packages allowed here:
+      - MediatR: CQRS orchestration
+      - FluentValidation: Validation DSL
+      - AutoMapper: DTO mapping
+      - Microsoft.Extensions.Logging.Abstractions: Logging interfaces (not implementations)
+    -->
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>EventSphere.AuthService.Application</RootNamespace>
+    <AssemblyName>EventSphere.AuthService.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Domain is the only project reference allowed -->
+    <ProjectReference Include="..\EventSphere.AuthService.Domain\EventSphere.AuthService.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- CQRS pipeline — industry standard for .NET -->
+    <PackageReference Include="MediatR" Version="12.3.0" />
+
+    <!-- Richer validation DSL than Data Annotations -->
+    <PackageReference Include="FluentValidation" Version="11.9.2" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.9.2" />
+
+    <!-- Object-to-object mapping -->
+    <PackageReference Include="AutoMapper" Version="13.0.1" />
+
+    <!-- Logging abstractions only — no Serilog/NLog here -->
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+
+    <!-- Options pattern — for IOptions<T> in handlers -->
+    <PackageReference Include="Microsoft.Extensions.Options" Version="8.0.2" />
+  </ItemGroup>
+
+</Project>

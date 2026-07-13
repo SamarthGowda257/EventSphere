@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      Domain project — Zero external dependencies.
+      This is a design RULE, not a preference.
+      The Domain must NEVER depend on EF Core, ASP.NET, or any infrastructure.
+      If you find yourself adding a NuGet package here, question why.
+    -->
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>EventSphere.AuthService.Domain</RootNamespace>
+    <AssemblyName>EventSphere.AuthService.Domain</AssemblyName>
+  </PropertyGroup>
+
+</Project>
