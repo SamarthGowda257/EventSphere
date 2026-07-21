@@ -26,9 +26,18 @@ export const apiClient = axios.create({
   },
 });
 
-// ── Request Interceptor — Attach Bearer Token ─────────────────────────────────
+// ── Request Interceptor — Attach Bearer Token and Route Ports ───────────
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Local dev microservice routing (no API gateway)
+    if (__DEV__ && config.baseURL) {
+      if (config.url?.startsWith('/api/v1/events')) {
+        config.baseURL = config.baseURL.replace(':8080', ':8082');
+      } else if (config.url?.startsWith('/api/v1/auth')) {
+        config.baseURL = config.baseURL.replace(':8082', ':8080');
+      }
+    }
+
     const fullUrl = `${config.baseURL ?? ''}${config.url}`;
     console.log(`[Axios] ⬆️ Request: ${config.method?.toUpperCase()} ${fullUrl}`);
     if (config.data) {

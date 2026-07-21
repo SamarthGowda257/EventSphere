@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet, type ViewStyle } from 'react-native';
+import { View, Text, Image, StyleSheet, type ViewStyle, type ImageStyle } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { Radius, Typography } from '@/constants/theme';
 import { getInitials } from '@/utils/format.utils';
@@ -20,8 +20,7 @@ export function Avatar({ name, uri, size = 40, style }: AvatarProps) {
         source={{ uri }}
         style={[
           styles.image,
-          { width: size, height: size, borderRadius: size / 2 },
-          style,
+          { width: size, height: size, borderRadius: size / 2 } as ImageStyle,
         ]}
       />
     );

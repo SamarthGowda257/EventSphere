@@ -18,16 +18,7 @@ import { formatShortDate, formatCurrency } from '@/utils/format.utils';
 import { Badge } from '@/components/ui/Badge';
 import type { EventSummary } from '@/types/event.types';
 
-const CATEGORY_EMOJI: Record<string, string> = {
-  music:   '🎵',
-  sports:  '⚽',
-  comedy:  '😂',
-  theatre: '🎭',
-  tech:    '💻',
-  arts:    '🎨',
-  food:    '🍽️',
-  outdoor: '🏕️',
-};
+
 
 interface EventCardProps {
   event: EventSummary;
@@ -49,8 +40,8 @@ export function EventCard({ event, width = 200 }: EventCardProps) {
     router.push(`/(app)/(explore)/${event.id}`);
   };
 
-  const isSoldOut = event.status === 'sold_out';
-  const isFree    = event.minPrice === 0;
+  const isSoldOut = event.remainingSeats === 0;
+  const isFree    = event.price === 0;
 
   return (
     <AnimatedPressable
@@ -61,18 +52,20 @@ export function EventCard({ event, width = 200 }: EventCardProps) {
     >
       {/* Poster */}
       <View style={styles.imageContainer}>
-        <Image source={{ uri: event.posterUrl }} style={styles.image} />
-        {/* Gradient overlay at bottom */}
-        <View style={styles.gradient} />
+        {event.imageUrl ? (
+          <Image source={{ uri: event.imageUrl }} style={styles.image} />
+        ) : (
+          <View style={[styles.image, { backgroundColor: theme.surfaceVariant }]} />
+        )}
         
         {/* Category badge */}
-        <View style={styles.categoryPill}>
-          <Text style={styles.emoji}>{CATEGORY_EMOJI[event.category] ?? '🎉'}</Text>
+        <View style={[styles.categoryPill, { backgroundColor: event.categoryColor || 'rgba(0,0,0,0.55)' }]}>
+          <Text style={styles.emoji}>{event.categoryIcon || '🎉'}</Text>
         </View>
 
-        {event.isTrending ? (
+        {event.isFeatured ? (
           <View style={[styles.trendingBadge, { backgroundColor: theme.accent }]}>
-            <Text style={styles.trendingText}>🔥 Trending</Text>
+            <Text style={styles.trendingText}>🔥 Featured</Text>
           </View>
         ) : null}
       </View>
@@ -84,19 +77,19 @@ export function EventCard({ event, width = 200 }: EventCardProps) {
         </Text>
 
         <Text style={[styles.venue, { color: theme.textSecondary }]} numberOfLines={1}>
-          📍 {event.venue.name}, {event.venue.city}
+          📍 {event.city}
         </Text>
 
         <View style={styles.footer}>
           <Text style={[styles.date, { color: theme.textSecondary }]}>
-            {formatShortDate(event.startDate)}
+            {formatShortDate(event.startTime)}
           </Text>
           <Text style={[styles.price, { color: isSoldOut ? theme.error : theme.primary }]}>
             {isSoldOut
               ? 'Sold Out'
               : isFree
               ? 'Free'
-              : `From ${formatCurrency(event.minPrice, event.currency)}`}
+              : `From ${formatCurrency(event.price, 'USD')}`}
           </Text>
         </View>
       </View>
@@ -118,14 +111,7 @@ const styles = StyleSheet.create({
     height: '100%',
     resizeMode: 'cover',
   },
-  gradient: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 60,
-    background: 'linear-gradient(transparent, rgba(0,0,0,0.5))',
-  },
+
   categoryPill: {
     position: 'absolute',
     top: 8,

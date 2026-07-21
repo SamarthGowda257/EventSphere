@@ -1,0 +1,6 @@
+@EventSphere.EventService.API_HostAddress = http://localhost:5165
+
+GET {{EventSphere.EventService.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

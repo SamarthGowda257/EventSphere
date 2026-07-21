@@ -124,7 +124,7 @@ export const DarkTheme = {
   statusBar:     'light' as const,
 } as const;
 
-export type Theme = typeof LightTheme;
+export type Theme = typeof LightTheme | typeof DarkTheme;
 
 // ── Spacing (8pt grid) ──────────────────────────────────────────────────────
 export const Spacing = {

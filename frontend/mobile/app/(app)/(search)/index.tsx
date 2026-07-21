@@ -13,7 +13,7 @@ export default function SearchScreen() {
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
-  const updateSearch = useDebounce((q: string) => setDebouncedQuery(q), 500);
+  const updateSearch = useDebounce((q: string) => setDebouncedQuery(q), 500) as (q: string) => void;
 
   const handleTextChange = (text: string) => {
     setQuery(text);
@@ -37,7 +37,7 @@ export default function SearchScreen() {
 
       {isLoading && <ActivityIndicator size="large" color={theme.primary} style={{ marginTop: Spacing.xl }} />}
 
-      {!isLoading && data?.data.length === 0 && (
+      {!isLoading && data?.items?.length === 0 && (
         <View style={styles.emptyState}>
           <Text style={{ fontSize: 40, marginBottom: Spacing.md }}>🤷‍♂️</Text>
           <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
@@ -46,9 +46,9 @@ export default function SearchScreen() {
         </View>
       )}
 
-      {!isLoading && data && data.data.length > 0 && (
+      {!isLoading && data && data.items.length > 0 && (
         <FlatList
-          data={data.data}
+          data={data.items}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={{ height: Spacing.lg }} />}

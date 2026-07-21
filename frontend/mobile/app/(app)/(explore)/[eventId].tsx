@@ -35,14 +35,18 @@ export default function EventDetailScreen() {
     );
   }
 
-  const isSoldOut = event.status === 'sold_out';
+  const isSoldOut = event.remainingSeats === 0;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
         {/* Hero Image */}
         <View style={styles.imageContainer}>
-          <Image source={{ uri: event.bannerUrl ?? event.posterUrl }} style={styles.image} />
+          {event.imageUrl ? (
+            <Image source={{ uri: event.imageUrl }} style={styles.image} />
+          ) : (
+            <View style={[styles.image, { backgroundColor: theme.surfaceVariant }]} />
+          )}
           
           {/* Back Button (Absolute) */}
           <Pressable
@@ -58,7 +62,7 @@ export default function EventDetailScreen() {
           <View style={styles.header}>
             <Text style={[styles.title, { color: theme.textPrimary }]}>{event.title}</Text>
             <View style={styles.badges}>
-              <Badge label={event.category.toUpperCase()} variant="primary" />
+              <Badge label={event.categoryName.toUpperCase()} variant="primary" />
               {isSoldOut ? <Badge label="SOLD OUT" variant="error" /> : null}
             </View>
           </View>
@@ -67,14 +71,14 @@ export default function EventDetailScreen() {
           <View style={[styles.infoGrid, { backgroundColor: theme.surfaceVariant }]}>
             <View style={styles.infoCol}>
               <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Date</Text>
-              <Text style={[styles.infoVal, { color: theme.textPrimary }]}>{formatEventDate(event.startDate)}</Text>
-              <Text style={[styles.infoSub, { color: theme.textSecondary }]}>{formatEventTime(event.startDate)}</Text>
+              <Text style={[styles.infoVal, { color: theme.textPrimary }]}>{formatEventDate(event.startTime)}</Text>
+              <Text style={[styles.infoSub, { color: theme.textSecondary }]}>{formatEventTime(event.startTime)}</Text>
             </View>
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
             <View style={styles.infoCol}>
               <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Venue</Text>
-              <Text style={[styles.infoVal, { color: theme.textPrimary }]} numberOfLines={1}>{event.venue.name}</Text>
-              <Text style={[styles.infoSub, { color: theme.textSecondary }]} numberOfLines={1}>{event.venue.city}</Text>
+              <Text style={[styles.infoVal, { color: theme.textPrimary }]} numberOfLines={1}>{event.venue}</Text>
+              <Text style={[styles.infoSub, { color: theme.textSecondary }]} numberOfLines={1}>{event.city}</Text>
             </View>
           </View>
 
@@ -82,13 +86,13 @@ export default function EventDetailScreen() {
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Organized by</Text>
             <View style={styles.organizerRow}>
-              <Avatar name={event.organizer.name} uri={event.organizer.avatarUrl} size={48} />
+              <Avatar name="Organizer" size={48} />
               <View style={styles.organizerInfo}>
                 <Text style={[styles.organizerName, { color: theme.textPrimary }]}>
-                  {event.organizer.name} {event.organizer.isVerified ? '✓' : ''}
+                  Organizer
                 </Text>
                 <Text style={[styles.organizerSub, { color: theme.textSecondary }]}>
-                  {event.organizer.eventsCount} events
+                  ID: {event.organizerId}
                 </Text>
               </View>
             </View>
@@ -102,22 +106,20 @@ export default function EventDetailScreen() {
             </Text>
           </View>
 
-          {/* Ticket Types preview */}
+          {/* Tickets preview */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Tickets</Text>
-            {event.ticketTypes.map((tt) => (
-              <View key={tt.id} style={[styles.ticketRow, { borderColor: theme.border }]}>
-                <View>
-                  <Text style={[styles.ticketName, { color: theme.textPrimary }]}>{tt.name}</Text>
-                  <Text style={[styles.ticketAvailable, { color: tt.availableSeats < 100 ? theme.warning : theme.textSecondary }]}>
-                    {tt.availableSeats} available
-                  </Text>
-                </View>
-                <Text style={[styles.ticketPrice, { color: theme.primary }]}>
-                  {formatCurrency(tt.price, tt.currency)}
+            <View style={[styles.ticketRow, { borderColor: theme.border }]}>
+              <View>
+                <Text style={[styles.ticketName, { color: theme.textPrimary }]}>General Admission</Text>
+                <Text style={[styles.ticketAvailable, { color: event.remainingSeats < 100 ? theme.warning : theme.textSecondary }]}>
+                  {event.remainingSeats} available
                 </Text>
               </View>
-            ))}
+              <Text style={[styles.ticketPrice, { color: theme.primary }]}>
+                {formatCurrency(event.price, 'USD')}
+              </Text>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -127,7 +129,7 @@ export default function EventDetailScreen() {
         <View style={styles.priceContainer}>
           <Text style={[styles.priceLabel, { color: theme.textSecondary }]}>Price from</Text>
           <Text style={[styles.priceValue, { color: theme.textPrimary }]}>
-            {formatCurrency(event.minPrice, event.currency)}
+            {formatCurrency(event.price, 'USD')}
           </Text>
         </View>
         <Button
