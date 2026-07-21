@@ -74,6 +74,7 @@ export default function AppLayout() {
       <Tabs.Screen name="seat-selection" options={{ href: null }} />
       <Tabs.Screen name="checkout"       options={{ href: null }} />
       <Tabs.Screen name="booking-success" options={{ href: null }} />
+      <Tabs.Screen name="create-event"    options={{ href: null }} />
     </Tabs>
   );
 }

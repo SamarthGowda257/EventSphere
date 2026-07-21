@@ -75,3 +75,19 @@ export interface SearchFilters {
   page?: number;
   pageSize?: number;
 }
+
+// ── Requests ─────────────────────────────────────────────────────────────────
+
+export interface CreateEventRequest {
+  title: string;
+  description: string;
+  venue: string;
+  city: string;
+  categoryId: string;
+  startsAt: string; // ISO 8601
+  endsAt: string;
+  capacity: number;
+  price: number;
+  imageUrl?: string;
+}
+

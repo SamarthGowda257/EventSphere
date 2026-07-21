@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { eventsService } from '@/services/events.service';
-import type { SearchFilters } from '@/types/event.types';
+import type { SearchFilters, CreateEventRequest } from '@/types/event.types';
 
 // Query key factory — centralized, avoids string typos
 export const eventKeys = {
@@ -43,5 +43,17 @@ export function useSearchEvents(filters: SearchFilters) {
     enabled:  true,
     staleTime: 30 * 1000, // Search results stale quickly
     placeholderData: (prev) => prev, // Keep previous results while fetching
+  });
+}
+
+export function useCreateEvent() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: (data: CreateEventRequest) => eventsService.createEvent(data),
+    onSuccess: () => {
+      // Invalidate events so the home/search lists refresh
+      queryClient.invalidateQueries({ queryKey: eventKeys.all() });
+    },
   });
 }

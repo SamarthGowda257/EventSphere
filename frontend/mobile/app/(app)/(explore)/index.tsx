@@ -15,6 +15,8 @@ import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme'
 import { useMe } from '@/features/auth/hooks/useMe';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 
+import { useRouter } from 'expo-router';
+import { FAB } from '@/components/ui/FAB';
 // ── Stat card ─────────────────────────────────────────────────────────────────
 function StatCard({ emoji, label, value }: { emoji: string; label: string; value: string }) {
   const theme = useTheme();
@@ -41,6 +43,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 export default function HomeScreen() {
   const theme = useTheme();
   const { data: user, isLoading, isError, error, refetch } = useMe();
+  const router = useRouter();
   const logoutMutation = useLogout();
 
   if (isLoading) return <Spinner fullScreen />;
@@ -147,6 +150,14 @@ export default function HomeScreen() {
           onPress={() => logoutMutation.mutate()}
         />
       </Animated.View>
+
+      {/* ── Organizer / Admin FAB ── */}
+      {(user?.role === 'Organizer' || user?.role === 'Admin') && (
+        <FAB
+          icon="+"
+          onPress={() => router.push('/(app)/create-event')}
+        />
+      )}
     </Screen>
   );
 }

@@ -1,4 +1,4 @@
-import type { Event, EventSummary, PaginatedResponse, SearchFilters } from '@/types/event.types';
+import type { Event, EventSummary, PaginatedResponse, SearchFilters, CreateEventRequest } from '@/types/event.types';
 import { apiClient } from './api.client';
 
 export const eventsService = {
@@ -22,6 +22,11 @@ export const eventsService = {
 
   searchEvents: async (filters: SearchFilters): Promise<PaginatedResponse<EventSummary>> => {
     const res = await apiClient.get<PaginatedResponse<EventSummary>>('/api/v1/events/search', { params: filters });
+    return res.data;
+  },
+
+  createEvent: async (data: CreateEventRequest): Promise<Event> => {
+    const res = await apiClient.post<Event>('/api/v1/events', data);
     return res.data;
   }
 };
