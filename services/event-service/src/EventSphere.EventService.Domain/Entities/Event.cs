@@ -206,6 +206,13 @@ public sealed class Event
         if (price < 0)
             throw new DomainException("Price cannot be negative.", "INVALID_PRICE");
 
+        var startsAtUtc = startTime.Kind == DateTimeKind.Utc ? startTime : DateTime.SpecifyKind(startTime, DateTimeKind.Utc);
+        var endsAtUtc = endTime.Kind == DateTimeKind.Utc ? endTime : DateTime.SpecifyKind(endTime, DateTimeKind.Utc);
+        var comparisonResult = endsAtUtc <= startsAtUtc;
+        var branchTaken = comparisonResult ? "THROW_INVALID_TIMES" : "PASS";
+
+        Console.WriteLine($"[VALIDATION LOG] StartsAt: {startTime:o} | EndsAt: {endTime:o} | StartsAt UTC: {startsAtUtc:o} | EndsAt UTC: {endsAtUtc:o} | Comparison result: {comparisonResult} | Which branch is taken: {branchTaken}");
+
         if (endTime <= startTime)
             throw new DomainException("End time must be after start time.", "INVALID_TIMES");
 

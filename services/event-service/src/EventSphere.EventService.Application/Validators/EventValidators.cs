@@ -1,7 +1,24 @@
+using EventSphere.EventService.Application.Commands;
 using EventSphere.EventService.Application.DTOs;
 using FluentValidation;
 
 namespace EventSphere.EventService.Application.Validators;
+
+public sealed class CreateEventCommandValidator : AbstractValidator<CreateEventCommand>
+{
+    public CreateEventCommandValidator()
+    {
+        RuleFor(x => x.Request).SetValidator(new CreateEventRequestValidator());
+    }
+}
+
+public sealed class UpdateEventCommandValidator : AbstractValidator<UpdateEventCommand>
+{
+    public UpdateEventCommandValidator()
+    {
+        RuleFor(x => x.Request).SetValidator(new UpdateEventRequestValidator());
+    }
+}
 
 public sealed class CreateEventRequestValidator : AbstractValidator<CreateEventRequest>
 {

@@ -1,38 +1,111 @@
+using System.Text.Json.Serialization;
 using EventSphere.EventService.Domain.Enums;
 
 namespace EventSphere.EventService.Application.DTOs;
 
 // ── Request DTOs ──────────────────────────────────────────────────────────────
 
-public sealed record CreateEventRequest(
-    string   Title,
-    string   Description,
-    Guid     CategoryId,
-    string   Venue,
-    string   City,
-    double   Latitude,
-    double   Longitude,
-    DateTime StartTime,
-    DateTime EndTime,
-    decimal  Price,
-    int      Capacity,
-    string?  ImageUrl = null
-);
+public sealed record CreateEventRequest
+{
+    public string Title { get; init; } = default!;
+    public string Description { get; init; } = default!;
+    public Guid CategoryId { get; init; }
+    public string Venue { get; init; } = default!;
+    public string City { get; init; } = default!;
+    public double Latitude { get; init; }
+    public double Longitude { get; init; }
 
-public sealed record UpdateEventRequest(
-    string   Title,
-    string   Description,
-    Guid     CategoryId,
-    string   Venue,
-    string   City,
-    double   Latitude,
-    double   Longitude,
-    DateTime StartTime,
-    DateTime EndTime,
-    decimal  Price,
-    int      Capacity,
-    string?  ImageUrl = null
-);
+    private DateTime _startTime;
+    private DateTime _endTime;
+
+    [JsonPropertyName("startsAt")]
+    public DateTime StartsAt
+    {
+        get => _startTime;
+        init => _startTime = EnsureUtc(value);
+    }
+
+    [JsonPropertyName("startTime")]
+    public DateTime StartTime
+    {
+        get => _startTime;
+        init => _startTime = EnsureUtc(value);
+    }
+
+    [JsonPropertyName("endsAt")]
+    public DateTime EndsAt
+    {
+        get => _endTime;
+        init => _endTime = EnsureUtc(value);
+    }
+
+    [JsonPropertyName("endTime")]
+    public DateTime EndTime
+    {
+        get => _endTime;
+        init => _endTime = EnsureUtc(value);
+    }
+
+    public decimal Price { get; init; }
+    public int Capacity { get; init; }
+    public string? ImageUrl { get; init; }
+
+    private static DateTime EnsureUtc(DateTime dt) =>
+        dt.Kind == DateTimeKind.Utc ? dt :
+        dt.Kind == DateTimeKind.Local ? dt.ToUniversalTime() :
+        DateTime.SpecifyKind(dt, DateTimeKind.Utc);
+}
+
+public sealed record UpdateEventRequest
+{
+    public string Title { get; init; } = default!;
+    public string Description { get; init; } = default!;
+    public Guid CategoryId { get; init; }
+    public string Venue { get; init; } = default!;
+    public string City { get; init; } = default!;
+    public double Latitude { get; init; }
+    public double Longitude { get; init; }
+
+    private DateTime _startTime;
+    private DateTime _endTime;
+
+    [JsonPropertyName("startsAt")]
+    public DateTime StartsAt
+    {
+        get => _startTime;
+        init => _startTime = EnsureUtc(value);
+    }
+
+    [JsonPropertyName("startTime")]
+    public DateTime StartTime
+    {
+        get => _startTime;
+        init => _startTime = EnsureUtc(value);
+    }
+
+    [JsonPropertyName("endsAt")]
+    public DateTime EndsAt
+    {
+        get => _endTime;
+        init => _endTime = EnsureUtc(value);
+    }
+
+    [JsonPropertyName("endTime")]
+    public DateTime EndTime
+    {
+        get => _endTime;
+        init => _endTime = EnsureUtc(value);
+    }
+
+    public decimal Price { get; init; }
+    public int Capacity { get; init; }
+    public string? ImageUrl { get; init; }
+
+    private static DateTime EnsureUtc(DateTime dt) =>
+        dt.Kind == DateTimeKind.Utc ? dt :
+        dt.Kind == DateTimeKind.Local ? dt.ToUniversalTime() :
+        DateTime.SpecifyKind(dt, DateTimeKind.Utc);
+}
 
 public sealed record SearchEventsRequest(
     string?   Query      = null,

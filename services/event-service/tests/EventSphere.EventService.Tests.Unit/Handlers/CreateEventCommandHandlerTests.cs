@@ -42,9 +42,13 @@ public class CreateEventCommandHandlerTests
         // Arrange
         var categoryId = Guid.NewGuid();
         var organizerId = Guid.NewGuid();
-        var request = new CreateEventRequest(
-            "Test Event", "Desc", categoryId, "Venue", "City", 0, 0,
-            DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(2), 100, 50, null);
+        var request = new CreateEventRequest
+        {
+            Title = "Test Event", Description = "Desc", CategoryId = categoryId,
+            Venue = "Venue", City = "City", Latitude = 0, Longitude = 0,
+            StartTime = DateTime.UtcNow.AddDays(1), EndTime = DateTime.UtcNow.AddDays(2),
+            Price = 100, Capacity = 50
+        };
 
         var command = new CreateEventCommand(request, organizerId);
 
@@ -53,9 +57,14 @@ public class CreateEventCommandHandlerTests
             .ReturnsAsync(category);
 
         _mapperMock.Setup(x => x.Map<EventResponse>(It.IsAny<Event>()))
-            .Returns(new EventResponse(
-                Guid.NewGuid(), "Test Event", "Desc", categoryId, "", "", "", "Venue", "City", 0, 0,
-                DateTime.UtcNow, DateTime.UtcNow, 100, 50, 50, organizerId, null, Domain.Enums.EventStatus.Draft, "Draft", false, DateTime.UtcNow, DateTime.UtcNow));
+            .Returns(new EventResponse
+            {
+                Id = Guid.NewGuid(), Title = "Test Event", Description = "Desc", CategoryId = categoryId,
+                Venue = "Venue", City = "City", Latitude = 0, Longitude = 0,
+                StartTime = DateTime.UtcNow, EndTime = DateTime.UtcNow, Price = 100, Capacity = 50, RemainingSeats = 50,
+                OrganizerId = organizerId, ImageUrl = null, Status = Domain.Enums.EventStatus.Draft, StatusName = "Draft",
+                IsFeatured = false, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow
+            });
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -72,9 +81,13 @@ public class CreateEventCommandHandlerTests
     public async Task Handle_WithInvalidCategory_ShouldThrowNotFoundException()
     {
         // Arrange
-        var request = new CreateEventRequest(
-            "Test", "Desc", Guid.NewGuid(), "Venue", "City", 0, 0,
-            DateTime.UtcNow.AddDays(1), DateTime.UtcNow.AddDays(2), 100, 50, null);
+        var request = new CreateEventRequest
+        {
+            Title = "Test", Description = "Desc", CategoryId = Guid.NewGuid(),
+            Venue = "Venue", City = "City", Latitude = 0, Longitude = 0,
+            StartTime = DateTime.UtcNow.AddDays(1), EndTime = DateTime.UtcNow.AddDays(2),
+            Price = 100, Capacity = 50
+        };
         var command = new CreateEventCommand(request, Guid.NewGuid());
 
         _categoriesMock.Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
